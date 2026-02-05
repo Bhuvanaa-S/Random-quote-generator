@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Random Quote Generator</title>
+  <style>
+    body {
+      min-height: 100vh;
+      margin: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', 'Arial', sans-serif;
+      background: linear-gradient(135deg, #67e8f9 0%, #a78bfa 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .container {
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 6px 32px rgba(55,0,130,0.12);
+      padding: 2rem 2.5rem;
+      border-radius: 1rem;
+      max-width: 440px;
+      width: 90vw;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: box-shadow 0.2s;
+    }
+
+    .quote {
+      font-size: 1.35rem;
+      font-style: italic;
+      color: #4b5563;
+      text-align: center;
+      min-height: 100px;
+      opacity: 1;
+      transition: opacity 0.5s;
+      margin-bottom: 1.4rem;
+    }
+
+    .quote.fade {
+      opacity: 0;
+    }
+
+    .btn {
+      background: linear-gradient(90deg, #38bdf8 30%, #a78bfa 100%);
+      border: none;
+      color: #fff;
+      padding: 0.7rem 1.5rem;
+      border-radius: 2rem;
+      font-size: 1.05rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 2px 12px rgba(100, 100, 255, 0.13);
+      transition: background 0.2s, transform 0.1s;
+      outline: none;
+      margin-right: 0.5rem;
+    }
+    .btn:last-child {
+      margin-right: 0;
+    }
+    .btn:hover {
+      background: linear-gradient(90deg, #06b6d4 45%, #7c3aed 100%);
+      transform: scale(1.045);
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: row;
+      justify-content: center;
+      width: 100%;
+      gap: 0.4rem;
+      margin-top: 0.2rem;
+    }
+
+    .copied-message {
+      color: #34d399;
+      font-size: 1rem;
+      margin-top: 0.7rem;
+      min-height: 1.4em;
+      text-align: center;
+      transition: opacity 0.3s;
+      opacity: 0;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .copied-message.visible {
+      opacity: 1;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 1.3rem 0.6rem;
+        border-radius: 0.8rem;
+      }
+      .quote {
+        font-size: 1.08rem;
+        min-height: 70px;
+      }
+      .btn {
+        width: 100%;
+        margin-right: 0 !important;
+      }
+      .actions {
+        flex-direction: column;
+        gap: 0.7rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Quote display element -->
+    <div class="quote" id="quote">
+      <!-- Quote will be dynamically inserted here -->
+    </div>
+    <!-- Action buttons -->
+    <div class="actions">
+      <button class="btn" id="new-quote-btn">New Quote</button>
+      <button class="btn" id="copy-quote-btn">Copy Quote</button>
+    </div>
+    <!-- Copied message -->
+    <div class="copied-message" id="copied-message">Copied!</div>
+  </div>
+  <script>
+    // Array of 12 motivational quotes
+    const quotes = [
+      "Success is not final, failure is not fatal: It is the courage to continue that counts.",
+      "Your only limit is your mind.",
+      "Dream it. Believe it. Build it.",
+      "Great things never come from comfort zones.",
+      "Push yourself, because no one else is going to do it for you.",
+      "Don’t watch the clock; do what it does. Keep going.",
+      "Difficult roads often lead to beautiful destinations.",
+      "Believe you can and you're halfway there.",
+      "Start where you are. Use what you have. Do what you can.",
+      "Never give up on a dream just because of the time it will take.",
+      "Wake up with determination. Go to bed with satisfaction.",
+      "The harder you work for something, the greater you’ll feel when you achieve it."
+    ];
+
+    // Get references to elements
+    const quoteEl = document.getElementById('quote');
+    const newQuoteBtn = document.getElementById('new-quote-btn');
+    const copyQuoteBtn = document.getElementById('copy-quote-btn');
+    const copiedMsgEl = document.getElementById('copied-message');
+
+    let currentIndex = -1; // Track current index to avoid repeat
+    let copiedTimeout = null;
+
+    // Function to pick a random quote index different from the current
+    function getRandomIndex() {
+      let idx = Math.floor(Math.random() * quotes.length);
+      while (idx === currentIndex && quotes.length > 1) {
+        idx = Math.floor(Math.random() * quotes.length);
+      }
+      return idx;
+    }
+
+    // Function to show a quote with fade-in animation using CSS transitions
+    function showQuote(index) {
+      quoteEl.classList.add('fade');
+    }
+
+    // Listen for transition end to change quote and fade back in
+    quoteEl.addEventListener('transitionend', () => {
+      if (quoteEl.classList.contains('fade')) {
+        const idx = quoteEl._pendingIndex;
+        if (typeof idx === 'number') {
+          quoteEl.textContent = quotes[idx];
+          currentIndex = idx;
+          delete quoteEl._pendingIndex;
+        }
+        quoteEl.classList.remove('fade');
+      }
+    });
+
+    // New Quote button handler
+    newQuoteBtn.addEventListener('click', () => {
+      const idx = getRandomIndex();
+      quoteEl._pendingIndex = idx;
+      showQuote(idx);
+      // Hide copied message if it's visible
+      if (copiedMsgEl.classList.contains('visible')) {
+        copiedMsgEl.classList.remove('visible');
+        if (copiedTimeout) {
+          clearTimeout(copiedTimeout);
+          copiedTimeout = null;
+        }
+      }
+    });
+
+    // Copy Quote button handler
+    copyQuoteBtn.addEventListener('click', async () => {
+      const text = quoteEl.textContent.trim();
+      try {
+        await navigator.clipboard.writeText(text);
+        showCopiedMessage();
+      } catch (e) {
+        // fallback for legacy or permission issues
+        const dummy = document.createElement('textarea');
+        dummy.value = text;
+        document.body.appendChild(dummy);
+        dummy.select();
+        try {
+          document.execCommand('copy');
+          showCopiedMessage();
+        } catch (err) {
+          // Ignore
+        }
+        document.body.removeChild(dummy);
+      }
+    });
+
+    function showCopiedMessage() {
+      copiedMsgEl.classList.add('visible');
+      if (copiedTimeout) {
+        clearTimeout(copiedTimeout);
+      }
+      copiedTimeout = setTimeout(() => {
+        copiedMsgEl.classList.remove('visible');
+        copiedTimeout = null;
+      }, 1200);
+    }
+
+    // Initial quote on page load
+    window.addEventListener('DOMContentLoaded', () => {
+      const idx = getRandomIndex();
+      quoteEl.textContent = quotes[idx];
+      currentIndex = idx;
+    });
+  </script>
+</body>
+</html>
